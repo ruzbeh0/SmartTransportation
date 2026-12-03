@@ -1,63 +1,15 @@
-﻿using Colossal.Logging;
+using System;
 using Game.Policies;
 using Game.Prefabs;
 using Game.Routes;
-using HarmonyLib;
-using SmartTransportation.Extensions;
-using System;
-using Unity.Burst;
-using Unity.Burst.Intrinsics;
-using Unity.Collections;
 using Unity.Entities;
-using Unity.Jobs;
 using Unity.Mathematics;
 
 namespace SmartTransportation.Systems
 {
-    [HarmonyPatch]
-    public class RouteModifierInitializeSystem
+    // Route-only policy math. Vanilla owns policy validation and all other scopes.
+    public static class RouteModifierInitializeSystem
     {
-        [BurstCompile]
-        public struct InitializeRouteModifiersJob : IJobChunk
-        {
-            [ReadOnly]
-            public RouteModifierRefreshData m_RouteModifierRefreshData;
-
-            [ReadOnly]
-            public BufferTypeHandle<Policy> m_PolicyType;
-
-            public ComponentTypeHandle<Route> m_RouteType;
-
-            public BufferTypeHandle<RouteModifier> m_RouteModifierType;
-
-            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
-            {
-                NativeArray<Route> nativeArray = chunk.GetNativeArray(ref m_RouteType);
-                BufferAccessor<RouteModifier> bufferAccessor = chunk.GetBufferAccessor(ref m_RouteModifierType);
-                BufferAccessor<Policy> bufferAccessor2 = chunk.GetBufferAccessor(ref m_PolicyType);
-                for (int i = 0; i < nativeArray.Length; i++)
-                {
-                    DynamicBuffer<Policy> policies = bufferAccessor2[i];
-                    if (policies.Length != 0)
-                    {
-                        Route route = nativeArray[i];
-                        m_RouteModifierRefreshData.RefreshRouteOptions(ref route, policies);
-                        nativeArray[i] = route;
-                        if (bufferAccessor.Length != 0)
-                        {
-                            DynamicBuffer<RouteModifier> modifiers = bufferAccessor[i];
-                            m_RouteModifierRefreshData.RefreshRouteModifiers(modifiers, policies);
-                        }
-                    }
-                }
-            }
-
-            void IJobChunk.Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
-            {
-                Execute(in chunk, unfilteredChunkIndex, useEnabledMask, in chunkEnabledMask);
-            }
-        }
-
         public struct RouteModifierRefreshData
         {
             public ComponentLookup<PolicySliderData> m_PolicySliderData;
@@ -134,7 +86,12 @@ namespace SmartTransportation.Systems
 
             public static float GetPolicyAdjustmentFromModifierDelta(RouteModifierData modifierData, float modifierDelta, PolicySliderData sliderData)
             {
-                return math.clamp(math.remap(modifierData.m_Range.min, modifierData.m_Range.max, sliderData.m_Range.min, sliderData.m_Range.max, modifierDelta), sliderData.m_Range.min, sliderData.m_Range.max);
+                if (modifierData.m_Range.min == modifierData.m_Range.max)
+                    return sliderData.m_Range.min;
+                // Match forward extrapolation so the expanded vehicle limits
+                // can be converted back to a policy without clipping them.
+                return math.remap(modifierData.m_Range.min, modifierData.m_Range.max,
+                    sliderData.m_Range.min, sliderData.m_Range.max, modifierDelta);
             }
 
             public static void AddModifierData(ref RouteModifier modifier, RouteModifierData modifierData, float delta)
@@ -177,40 +134,5 @@ namespace SmartTransportation.Systems
             }
         }
 
-        [HarmonyPatch(typeof(Game.Policies.RouteModifierInitializeSystem), nameof(OnUpdate))]
-        [HarmonyPrefix]
-        public static bool OnUpdate(ref Game.Policies.RouteModifierInitializeSystem __instance)
-        {
-            try
-            {
-                var m_RouteModifierRefreshData = __instance.GetMemberValue<Game.Policies.RouteModifierInitializeSystem.RouteModifierRefreshData>("m_RouteModifierRefreshData");
-                m_RouteModifierRefreshData.Update(__instance);
-                var typeHandle = __instance.GetMemberValue<object>("__TypeHandle");
-                var __Game_Routes_RouteModifier_RW_BufferTypeHandle = typeHandle.GetMemberValue<BufferTypeHandle<RouteModifier>>("__Game_Routes_RouteModifier_RW_BufferTypeHandle");
-                __Game_Routes_RouteModifier_RW_BufferTypeHandle.Update(ref __instance.CheckedStateRef);
-                var __Game_Routes_Route_RW_ComponentTypeHandle = typeHandle.GetMemberValue<ComponentTypeHandle<Route>>("__Game_Routes_Route_RW_ComponentTypeHandle");
-                __Game_Routes_Route_RW_ComponentTypeHandle.Update(ref __instance.CheckedStateRef);
-                var __Game_Policies_Policy_RO_BufferTypeHandle = typeHandle.GetMemberValue<BufferTypeHandle<Policy>>("__Game_Policies_Policy_RO_BufferTypeHandle");
-                __Game_Policies_Policy_RO_BufferTypeHandle.Update(ref __instance.CheckedStateRef);
-                InitializeRouteModifiersJob initializeRouteModifiersJob = new()
-                {
-                    m_RouteModifierRefreshData = new RouteModifierRefreshData(m_RouteModifierRefreshData),
-                    m_PolicyType = __Game_Policies_Policy_RO_BufferTypeHandle,
-                    m_RouteType = __Game_Routes_Route_RW_ComponentTypeHandle,
-                    m_RouteModifierType = __Game_Routes_RouteModifier_RW_BufferTypeHandle
-                };
-                InitializeRouteModifiersJob jobData = initializeRouteModifiersJob;
-
-                var dependency = __instance.GetMemberValue<JobHandle>("Dependency");
-                __instance.SetMemberValue("Dependency", jobData.ScheduleParallel(__instance.GetMemberValue<EntityQuery>("m_CreatedQuery"), dependency));
-            }
-            catch (Exception ex)
-            {
-                //var logger = LogManager.GetLogger(nameof(TransportPolicyAdjuster)).SetShowsErrorsInUI(true);
-                //logger.Critical(ex, $"Something went wrong in the OnUpdate of RouteModifierInitializeSystem");
-            }
-
-            return false;
-        }
     }
 }

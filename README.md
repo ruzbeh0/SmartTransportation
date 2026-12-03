@@ -43,12 +43,12 @@ Available in the in-game SmartTransportation UI (top-left button). You can:
 ## Compatibility notes
 
 - **Not compatible with Transport Policy Adjuster** (it adjusts min/max vehicles in a different way).
-- Built to work with Cities: Skylines II in the 1.6.* series.
+- Built to work with Cities: Skylines II in the 1.7.* series.
 
 ## Version and links
 
 - **Mod ID:** 90264
-- **Current mod version:** 1.0.6
+- **Current mod version:** 1.1
 - **Forum:** [Smart Transportation mod thread](https://forum.paradoxplaza.com/forum/threads/smart-transportation-mod.1704128/)
 - **GitHub:** [github.com/ruzbeh0/SmartTransportation](https://github.com/ruzbeh0/SmartTransportation)
 - **Discord:** [Channel link](https://discord.com/channels/1024242828114673724/1285954236647211130)

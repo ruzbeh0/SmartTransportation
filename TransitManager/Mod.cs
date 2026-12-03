@@ -53,17 +53,17 @@ namespace SmartTransportation
                 }
             }
 
-            // Disable original systems
-            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Policies.ModifiedSystem>().Enabled = false;
-
-            updateSystem.UpdateAt<SmartTransportation.Systems.ModifiedSystem>(SystemUpdatePhase.Modification4);
+            // Vanilla retains policy validation, park rules and city effects.
+            updateSystem.UpdateAfter<SmartTransportation.Systems.ModifiedSystem,
+                Game.Policies.ModifiedSystem>(SystemUpdatePhase.Modification4);
             updateSystem.UpdateAt<SmartTransitSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<ManageRouteSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<AllRoutesUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<CustomRulesUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<AddCustomRuleUISystem>(SystemUpdatePhase.UIUpdate);
 
-
+            SetSystemsEnabled(true);
+            World.DefaultGameObjectInjectionWorld.GetExistingSystemManaged<Systems.ModifiedSystem>()?.RequestRefresh();
 
             //Harmony
             var harmony = new Harmony(harmonyID);
@@ -81,6 +81,41 @@ namespace SmartTransportation
         public void OnDispose()
         {
             log.Info(nameof(OnDispose));
+            SetSystemsEnabled(false);
+            var world = World.DefaultGameObjectInjectionWorld;
+            try
+            {
+                if (world != null && world.IsCreated)
+                    world.GetExistingSystemManaged<Systems.ModifiedSystem>()?.RestoreVanillaModifiers();
+            }
+            catch (System.Exception ex)
+            {
+                log.Error(ex, "Unable to restore route modifiers during shutdown.");
+            }
+            new Harmony(harmonyID).UnpatchAll(harmonyID);
+            if (m_Setting != null)
+            {
+                m_Setting.UnregisterInOptionsUI();
+                m_Setting = null;
+            }
+        }
+
+        private static void SetSystemsEnabled(bool enabled)
+        {
+            var world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
+            SetSystemEnabled<Systems.ModifiedSystem>(world, enabled);
+            SetSystemEnabled<SmartTransitSystem>(world, enabled);
+            SetSystemEnabled<ManageRouteSystem>(world, enabled);
+            SetSystemEnabled<AllRoutesUISystem>(world, enabled);
+            SetSystemEnabled<CustomRulesUISystem>(world, enabled);
+            SetSystemEnabled<AddCustomRuleUISystem>(world, enabled);
+        }
+
+        private static void SetSystemEnabled<T>(World world, bool enabled) where T : ComponentSystemBase
+        {
+            var system = world.GetExistingSystemManaged<T>();
+            if (system != null) system.Enabled = enabled;
         }
     }
 }

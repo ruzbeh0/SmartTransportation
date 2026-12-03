@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS8981</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../TransitManager/Systems/ModifiedSystem.cs" Link="Production/ModifiedSystem.cs" />
+    <Compile Include="../../TransitManager/Systems/RouteModifierInitializeSystem.cs" Link="Production/RouteModifierInitializeSystem.cs" />
+  </ItemGroup>
+</Project>

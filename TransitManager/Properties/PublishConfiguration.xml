@@ -50,14 +50,18 @@ The min/max vehicle settings were based on the work developed by SonnyX on the T
 	<!--Link to the forum post where the mod can be discussed-->
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/smart-transportation-mod.1704128/" />
 	<!--Version of the mod-->
-	<ModVersion Value="1.0.7" />
+	<ModVersion Value="1.1" />
 	<!--Recommended version of the base game to use the mod-->
-	<GameVersion Value="1.6.*" />
+	<GameVersion Value="1.7.*" />
 	<!--Dependency for the mod, can be set multiple times-->
 	<Dependency Id="121812" />
 	<ChangeLog>
-* Updated for compatibility with game version 1.6.2f1.
-* Improved transit vehicle management performance.
+* Updated compatibility with game version 1.7.0f1.
+* Preserved native park-policy requirements, exclusive policies, overlay-district options and citywide leisure bonuses while retaining custom transit fares and vehicle-count adjustments.
+* Fixed expanded vehicle-count adjustments being clipped when converted back into policy settings.
+* Added compatibility checks and fallback to native vehicle controls when required internal members are unavailable or custom updates fail.
+* Disposed rule-editing and deletion queries and temporary arrays on all exit paths, preventing retained native resources.
+* Improved shutdown cleanup by stopping owned systems, restoring native route-modifier processing and removing custom patches; corrected the UI stylesheet lookup.
 	</ChangeLog>
 	<!--External link. supported types are discord, github, youtube, twitch, x, paypal, patreon-->
 	<ExternalLink Type="github" Url="https://github.com/ruzbeh0/SmartTransportation" />

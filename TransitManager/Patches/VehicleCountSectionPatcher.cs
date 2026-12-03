@@ -21,6 +21,21 @@ namespace SmartTransportation.Patches
     [HarmonyPatch]
     public class VehicleCountSectionPatcher
     {
+        [HarmonyPrepare]
+        public static bool Prepare()
+        {
+            try
+            {
+                VehicleCountSectionCompatibility.Validate();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Mod.log.Error(ex, "Vehicle count controls are incompatible with this game version; retaining the game's controls.");
+                return false;
+            }
+        }
+
         public struct CalculateVehicleCountJob : IJob
         {
             [ReadOnly]
@@ -178,6 +193,8 @@ namespace SmartTransportation.Patches
         [HarmonyPrefix]
         public static bool OnSetVehicleCount(float newVehicleCount, ref VehicleCountSection __instance)
         {
+            if (Mod.m_Setting == null)
+                return true;
             try
             {
                 var m_PoliciesUISystem = __instance.GetMemberValue<PoliciesUISystem>("m_PoliciesUISystem");
@@ -200,8 +217,8 @@ namespace SmartTransportation.Patches
             }
             catch (Exception ex)
             {
-                var logger = LogManager.GetLogger(nameof(SmartTransportation)).SetShowsErrorsInUI(true);
-                logger.Critical(ex, $"Something went wrong in the OnSetVehicleCount of VehicleCountSection");
+                Mod.log.Error(ex, "Unable to set the custom vehicle count; using the game's controls.");
+                return true;
             }
             return false;
         }
@@ -210,25 +227,32 @@ namespace SmartTransportation.Patches
         [HarmonyPrefix]
         public static bool OnWriteProperties(ref IJsonWriter writer, ref VehicleCountSection __instance)
         {
+            if (Mod.m_Setting == null)
+                return true;
+            bool writingStarted = false;
             try
             {
-                var typeHandle = __instance.GetMemberValue<object>("__TypeHandle");
-                var __Game_Prefabs_TransportLineData_RO_ComponentLookup = typeHandle.GetMemberValue<ComponentLookup<TransportLineData>>("__Game_Prefabs_TransportLineData_RO_ComponentLookup");
-                __Game_Prefabs_TransportLineData_RO_ComponentLookup.Update(ref __instance.CheckedStateRef);
+                // Resolve every reflected value before writing any JSON so a
+                // lookup failure can fall back without duplicate properties.
+                int minimum = __instance.GetMemberValue<int>("vehicleCountMin");
+                int maximum = __instance.GetMemberValue<int>("vehicleCountMax");
+                int count = __instance.GetMemberValue<int>("vehicleCount");
+                int active = __instance.GetMemberValue<int>("activeVehicles");
 
+                writingStarted = true;
                 writer.PropertyName("vehicleCountMin");
-                writer.Write(__instance.GetMemberValue<int>("vehicleCountMin"));
+                writer.Write(minimum);
                 writer.PropertyName("vehicleCountMax");
-                writer.Write(__instance.GetMemberValue<int>("vehicleCountMax"));
+                writer.Write(maximum);
                 writer.PropertyName("vehicleCount");
-                writer.Write(__instance.GetMemberValue<int>("vehicleCount"));
+                writer.Write(count);
                 writer.PropertyName("activeVehicles");
-                writer.Write(__instance.GetMemberValue<int>("activeVehicles"));
+                writer.Write(active);
             }
             catch (Exception ex)
             {
-                var logger = LogManager.GetLogger(nameof(SmartTransportation)).SetShowsErrorsInUI(true);
-                logger.Critical(ex, $"Something went wrong in the OnWriteProperties of VehicleCountSection");
+                Mod.log.Error(ex, "Unable to write custom vehicle count properties.");
+                return !writingStarted;
             }
             return false;
         }
@@ -237,6 +261,8 @@ namespace SmartTransportation.Patches
         [HarmonyPrefix]
         public static bool OnUpdate(ref VehicleCountSection __instance)
         {
+            if (Mod.m_Setting == null)
+                return true;
             try
             {
                 __instance.SetMemberValue("visible", Visible(__instance));
@@ -292,8 +318,8 @@ namespace SmartTransportation.Patches
             }
             catch (Exception ex)
             {
-                var logger = LogManager.GetLogger(nameof(SmartTransportation)).SetShowsErrorsInUI(true);
-                logger.Critical(ex, $"Something went wrong in the OnUpdate of VehicleCountSection");
+                Mod.log.Error(ex, "Unable to update custom vehicle counts; using the game's controls.");
+                return true;
             }
             return false;
         }

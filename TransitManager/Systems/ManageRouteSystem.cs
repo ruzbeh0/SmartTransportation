@@ -862,7 +862,7 @@ namespace SmartTransportation.Bridge
             Entity[] selectedPrimaryVehicles,
             Entity[] selectedSecondaryVehicles)
         {
-            EntityQuery query = EntityManager.CreateEntityQuery(typeof(CustomRule));
+            using EntityQuery query = EntityManager.CreateEntityQuery(typeof(CustomRule));
             var entities = query.ToEntityArray(Allocator.Temp);
             var rules = query.ToComponentDataArray<CustomRule>(Allocator.Temp);
 
@@ -1086,9 +1086,9 @@ namespace SmartTransportation.Bridge
             }
 
             var entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
-            EntityQuery query = entityManager.CreateEntityQuery(typeof(CustomRule));
-            var entities = query.ToEntityArray(Allocator.Temp);
-            var rules = query.ToComponentDataArray<CustomRule>(Allocator.Temp);
+            using EntityQuery query = entityManager.CreateEntityQuery(typeof(CustomRule));
+            using var entities = query.ToEntityArray(Allocator.Temp);
+            using var rules = query.ToComponentDataArray<CustomRule>(Allocator.Temp);
 
             for (int i = 0; i < rules.Length; i++)
             {
